@@ -1,0 +1,47 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  balance   Decimal  @default(0.00)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  sentTransactions     Transaction[] @relation("SentTransactions")
+  receivedTransactions Transaction[] @relation("ReceivedTransactions")
+  notifications        Notification[]
+  pin                  String?
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  message   String
+  isRead    Boolean  @default(false)
+  type      String   // credit, debit, info
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Transaction {
+  id          Int      @id @default(autoincrement())
+  amount      Decimal
+  reference   String   @unique
+  status      String   @default("pending") // pending, success, failed
+  senderId    Int?
+  receiverId  Int
+  remark      String?
+  createdAt   DateTime @default(now())
+
+  sender      User?    @relation("SentTransactions", fields: [senderId], references: [id])
+  receiver    User     @relation("ReceivedTransactions", fields: [receiverId], references: [id])
+}
